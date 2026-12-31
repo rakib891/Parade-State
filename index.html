@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#46552b"><title>Parade State</title><link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0e6,#161a11);--card:light-dark(#fff,#20261a);--ink:light-dark(#1e2618,#eef0e4);--line:light-dark(#cbd0bb,#3b4330);--ol:light-dark(#46552b,#a9bd78);--on:light-dark(#fff,#161a11)}
+*{box-sizing:border-box}body{margin:auto;max-width:560px;padding:10px;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1{font-size:22px;margin:0}h2{font-size:17px;border-bottom:3px solid var(--ol)}
+button,a.b,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;text-decoration:none;max-width:100%}
+.on{background:var(--ol);color:var(--on)}textarea{width:100%}
+nav,.c{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}nav button{flex:1 1 30%}
+.p{background:var(--card);border-bottom:1px solid var(--line);padding:10px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+#v.all>.p{border-bottom:4px solid var(--ol)}
+#nav{gap:4px}#nav button{flex:0 0 calc(33.33% - 3px);padding:3px 4px;font-size:14px}
+</style></head><body>
+<div class="c"><h1 style="flex:1">Parade State</h1><button id="sv" class="on">Save</button><button data-a="clear">Clear</button></div><div id="sum"></div><nav id="nav"></nav><main id="v"></main>
+<script>
+const K='ps',RANK=/^(H\/Capt|H\/Lt|MWO|SWO|WO)\b/i;
+const def={P:[],perm:['P/L','C/L','L/S','RP','Mess Com','Others'],stat:['D/NCO','D/JCO','N/D','C/D','K/D','Working','CMH'],duty:['Pre Flt','L/F','N/F','Working'],tpl:{},off:{'Pre Flt':1},date:{}};
+let S=def,t0=0,doc=null;
+const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const load=(P,o,x)=>{Object.assign(S,x||{});if(o){S.perm=o.a;S.stat=o.b}S.P=P.map(p=>{let l=p.l===true||p.l=='Leave'?'P/L':p.l||'',s=p.s||'';if(S.perm.includes(s)){l=s;s=''}return {...p,l,s,d:p.d||[],cc:p.cc||[],j:p.j||''}})};
+load(ls('parade-v2')||[],ls('parade-v2o'),ls('parade-v3x'));t0=ls('parade-v2t')||0;
+const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log}});
+let tab='All Person',open=0,edit=0,arm='';
+let warn='';
+const snap=()=>{const r=[];S.P.forEach(p=>{p.cc.forEach(k=>r.push(['cc',dt(k),p.n+' ('+k+')']));if(!p.l&&(p.s=='Working'||p.d.includes('Working')))r.push(['wk',iso(0),p.n])});return r};
+const logIt=(a,z)=>{const key=r=>r.join('|'),A=a.map(key),Z=z.map(key);a.filter(r=>!Z.includes(key(r))).forEach(([g,d,n])=>{const l=(S.log[g][d]||[]).filter(x=>x!=n);if(l.length)S.log[g][d]=l;else delete S.log[g][d]});z.filter(r=>!A.includes(key(r))).forEach(([g,d,n])=>{const l=S.log[g][d]||=[];if(!l.includes(n))l.push(n)})};
+const hist=g=>Object.keys(S.log[g]).sort().reverse().map(d=>`<h2>${dmy(d)}</h2>`+S.log[g][d].map((n,i)=>`<div class="p">${i+1}. ${esc(n)}</div>`).join('')).join('')||'<p>No record yet.</p>';
+const save=(t=Date.now())=>{try{const d=data();localStorage.setItem('parade-v2',d.j);localStorage.setItem('parade-v2o',JSON.stringify(d.o));localStorage.setItem('parade-v3x',JSON.stringify(d.x));localStorage.setItem('parade-v2t',t);warn=''}catch(e){warn=' (not saved on this device)'}};
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const b=(a,v,t,on)=>`<button data-a="${a}" data-v="${esc(v)}" class="${on?'on':''}">${esc(t)}</button>`;
+const box=h=>`<div class="c">${h}</div>`;
+const iso=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const dmy=s=>s.split('-').reverse().join('.');
+const free=()=>S.P.filter(p=>!p.l&&!p.s);
+const on=k=>free().filter(p=>p.d.includes(k));
+const names=(a,k)=>a.map((p,i)=>`${i+1}. ${p.n}${k&&p.cc.includes(k)?' (Crew Chief)':''}`).join('\n');
+const dflt=k=>`Assalamualaikum sir.\n${{'L/F':'Late Flg','N/F':'Night Flg','Pre Flt':'Pre Flt Insp'}[k]||k} on: {date}\n\n{list}\n\npresent time: {time} Hrs`;
+const dt=k=>S.date[k]&&S.date[k][0]==iso(0)?S.date[k][1]:iso(S.off[k]||0);
+const msg=k=>{const v={date:dmy(dt(k)),list:names(on(k),k),time:new Date().toTimeString().slice(0,5).replace(':','')};return (S.tpl[k]||dflt(k)).replace(/\{(date|list|time)\}/g,(m,x)=>v[x])};
+const join=k=>{const [j,l]=k.split('@');return `Assalamualaikum sir.\nJoining today (${l}) ${dmy(j)}:\n\n${names(S.P.filter(p=>p.l==l&&p.j==j))}`};
+const row=(p,right='',extra='')=>`<div class="p"><div class="c" style="margin:0"><b>${S.P.indexOf(p)+1}.</b><span style="flex:1">${esc(p.n)}${p.l?` <b>[${esc(p.l)}]</b>`:''}</span>${right}</div>${extra}</div>`;
+const V={
+'Crew Chief':()=>hist('cc'),
+'Working':()=>hist('wk'),
+'All Person':()=>S.P.map(p=>row(p,'',
+box(b('open',p.id,'Permanent status ▾',open==p.id))+(open==p.id?box(S.perm.map(x=>b('perm',p.id+'|'+x,x,p.l==x)).join('')):'')+(p.l?'':box(S.stat.map(x=>b('st',p.id+'|'+x,x,p.s==x)).join(''))))).join(''),
+'Available':()=>free().map(p=>row(p,'',box(S.duty.map(k=>b('tag',p.id+'|'+k,k,p.d.includes(k))).join('')))).join(''),
+'Setting':()=>'<h2>New name</h2>'+box('<input id="nn" placeholder="New name"><input id="ns" type="number" placeholder="Serial" style="width:90px">'+b('add','','Add'))+
+'<h2>Available page options</h2>'+box('<input id="nd" placeholder="New option">'+b('oadd','duty','Add'))+box(S.duty.map(x=>b('odel','duty|'+x,(arm=='duty'+x?'Confirm? ':'✕ ')+x)).join(''))+
+'<h2>Add many names</h2><textarea id="bulk" rows="5" placeholder="One name per line"></textarea>'+box(b('bulk','','Add names'))+
+'<h2>Backup</h2>'+box(b('backup','','Download backup'))+'<label>Restore from file <input type="file" id="rf" accept=".json"></label>'+
+'<h2>Edit names</h2>'+S.P.map((p,i)=>row(p,b('edit',p.id,'✎'),edit==p.id?box(`<input id="en" value="${esc(p.n)}"><input id="es" type="number" value="${i+1}" style="width:90px">`+b('ok',p.id,'Save')+b('del',p.id,arm=='del'+p.id?'Confirm?':'Delete')):'')).join(''),
+'Insp Team':()=>S.duty.map(k=>{const a=on(k);return `<h2>${esc(k)} (${a.length})</h2>`+(a.length?a.map(p=>row(p,RANK.test(p.n)?b('cc',p.id+'|'+k,'Crew Chief',p.cc.includes(k)):'')).join('')+
+box(`<label>Date <input type="date" data-d="${esc(k)}" value="${dt(k)}"></label>`)+`<textarea rows="8" data-t="${esc(k)}">${esc(S.tpl[k]||dflt(k))}</textarea><small>{date}, {list}, {time} fill in automatically. Edits are saved.</small><pre style="white-space:pre-wrap">${esc(msg(k))}</pre>`+box(b('send',k,'Send message',1)+b('reset',k,'Reset message')):'')}).join(''),
+'Summary':()=>[...S.perm,...S.stat].map(x=>{const a=S.P.filter(p=>p.l==x||(!p.l&&p.s==x));return a.length?`<h2>${esc(x)}: ${a.length}</h2>`+a.map(p=>`<div class="p"><b>${S.P.indexOf(p)+1}.</b> ${esc(p.n)}</div>`).join(''):''}).join(''),
+'Return Unit':()=>S.P.filter(p=>p.l).map(p=>row(p,b('perm',p.id+'|'+p.l,'Returned'),box(`<label>Joining date <input type="date" data-j="${p.id}" value="${p.j}"></label>`+(p.j?b('join',p.j+'@'+p.l,'Send joining message')+`<a class="b" target="_blank" href="https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Dhaka&text=Send+joining+message&dates=${p.j.replace(/-/g,'')}T180000/${p.j.replace(/-/g,'')}T181500">6 pm reminder</a>`:''))) ).join('')};
+const ORDER=['All Person','Available','Insp Team','Summary','Return Unit','Crew Chief','Working','Setting'];
+function render(){const out=S.P.filter(p=>p.l||p.s).length;
+$('sum').textContent=`Total ${S.P.length}, On Parade ${S.P.length-out}, Out ${out}${warn}`;
+$('nav').innerHTML=ORDER.map(t=>b('tab',t,t,tab==t)).join('');$('v').className=tab=='All Person'?'all':'';$('v').innerHTML=V[tab]()}
+const add=(n,at)=>{n=n.trim();if(n)S.P.splice(at>0?at-1:S.P.length,0,{id:Math.max(0,...S.P.map(p=>p.id))+1,n,l:'',s:'',d:[],cc:[],j:''})};
+const flip=(a,x)=>a.includes(x)?a.filter(y=>y!=x):[...a,x];
+const send=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent(t));
+document.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;
+const a=el.dataset.a,v=el.dataset.v||'',[i,x]=v.split('|'),p=S.P.find(q=>q.id==i);
+const before=snap();
+if(a=='backup'){save();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='parade-backup-'+iso(0)+'.json';l.click();return}
+const ask=k=>{if(arm==k)return true;arm=k;render();return false};
+if(a=='send')return send(msg(v));if(a=='join')return send(join(v));
+if(a=='tab'){tab=v;open=edit=0}
+if(a=='open')open=open==i?0:+i;
+if(a=='edit')edit=edit==i?0:+i;
+if(a=='perm'){p.l=p.l==x?'':x;p.s='';p.d=[];p.cc=[];p.j='';open=0}
+if(a=='st'){p.s=p.s==x?'':x;p.d=[];p.cc=[]}
+if(a=='tag'){p.d=flip(p.d,x);p.cc=p.cc.filter(k=>p.d.includes(k))}
+if(a=='cc')p.cc=flip(p.cc,x);
+if(a=='reset')delete S.tpl[v];
+if(a=='add')add($('nn').value,+$('ns').value);
+if(a=='bulk')$('bulk').value.split('\n').forEach(n=>add(n));
+if(a=='ok'){p.n=$('en').value.trim()||p.n;S.P.splice(S.P.indexOf(p),1);S.P.splice(Math.max(0,$('es').value-1),0,p);edit=0}
+if(a=='del'){if(!ask('del'+i))return;S.P.splice(S.P.indexOf(p),1)}
+if(a=='oadd'){const n=$(v=='duty'?'nd':'n'+v).value.replace(/[|@]/g,'').trim();if(n&&!S[v].includes(n))S[v].push(n)}
+if(a=='odel'){if(!ask(i+x))return;S[i]=S[i].filter(y=>y!=x);S.P.forEach(q=>{if(i=='perm'&&q.l==x){q.l=q.j=''}if(i=='stat'&&q.s==x)q.s='';if(i=='duty'){q.d=q.d.filter(y=>y!=x);q.cc=q.cc.filter(y=>y!=x)}})}
+if(a=='clear'){if(el.textContent!='Confirm?'){el.textContent='Confirm?';setTimeout(()=>el.textContent='Clear',3000);return}el.textContent='Clear';S.P.forEach(q=>{q.s='';q.d=q.d.filter(k=>k=='N/F');q.cc=q.cc.filter(k=>k=='N/F')});S.date={}}
+arm='';if(a!='clear')logIt(before,snap());save();render()};
+document.onchange=e=>{const t=e.target,d=t.dataset,before=snap();
+if(d.t){S.tpl[d.t]=t.value}else if(d.d){S.date[d.d]=[iso(0),t.value||iso(S.off[d.d]||0)]}else if(d.j){S.P.find(q=>q.id==d.j).j=t.value}
+else if(t.id=='rf'){t.files[0].text().then(s=>{const o=JSON.parse(s);if(!Array.isArray(o.P))throw 0;S=o;S.log||={cc:{},wk:{}};save();render()}).catch(()=>alert('Not a valid backup file'));return}else return;
+logIt(before,snap());save();render()};
+if(!S.log){S.log={cc:{},wk:{}};logIt([],snap())}
+render();
+$('sv').onclick=e=>{const el=e.target;save();el.textContent=warn?'Try again':'✓ Saved';setTimeout(()=>el.textContent='Save',3000)};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
