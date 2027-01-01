@@ -10,6 +10,7 @@ nav,.c{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}nav button{flex:1 1 30%}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 #v.all>.p{border-bottom:4px solid var(--ol)}
 #nav{gap:4px}#nav button{flex:0 0 calc(33.33% - 3px);padding:3px 4px;font-size:14px}
+#nav{flex-direction:column;flex-wrap:nowrap;gap:8px}#nav button{flex:none;width:100%;padding:12px;font-size:18px;text-align:left}
 </style></head><body>
 <div class="c"><h1 style="flex:1">Parade State</h1><button id="sv" class="on">Save</button><button data-a="clear">Clear</button></div><div id="sum"></div><nav id="nav"></nav><main id="v"></main>
 <script>
@@ -20,7 +21,7 @@ const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null
 const load=(P,o,x)=>{Object.assign(S,x||{});if(o){S.perm=o.a;S.stat=o.b}S.P=P.map(p=>{let l=p.l===true||p.l=='Leave'?'P/L':p.l||'',s=p.s||'';if(S.perm.includes(s)){l=s;s=''}return {...p,l,s,d:p.d||[],cc:p.cc||[],j:p.j||''}})};
 load(ls('parade-v2')||[],ls('parade-v2o'),ls('parade-v3x'));t0=ls('parade-v2t')||0;
 const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log}});
-let tab='All Person',open=0,edit=0,arm='';
+let tab='',open=0,edit=0,arm='';
 let warn='';
 const snap=()=>{const r=[];S.P.forEach(p=>{p.cc.forEach(k=>r.push(['cc',dt(k),p.n+' ('+k+')']));if(!p.l&&(p.s=='Working'||p.d.includes('Working')))r.push(['wk',iso(0),p.n])});return r};
 const logIt=(a,z)=>{const key=r=>r.join('|'),A=a.map(key),Z=z.map(key);a.filter(r=>!Z.includes(key(r))).forEach(([g,d,n])=>{const l=(S.log[g][d]||[]).filter(x=>x!=n);if(l.length)S.log[g][d]=l;else delete S.log[g][d]});z.filter(r=>!A.includes(key(r))).forEach(([g,d,n])=>{const l=S.log[g][d]||=[];if(!l.includes(n))l.push(n)})};
@@ -39,6 +40,9 @@ const dt=k=>S.date[k]&&S.date[k][0]==iso(0)?S.date[k][1]:iso(S.off[k]||0);
 const msg=k=>{const v={date:dmy(dt(k)),list:names(on(k),k),time:new Date().toTimeString().slice(0,5).replace(':','')};return (S.tpl[k]||dflt(k)).replace(/\{(date|list|time)\}/g,(m,x)=>v[x])};
 const join=k=>{const [j,l]=k.split('@');return `Assalamualaikum sir.\nJoining today (${l}) ${dmy(j)}:\n\n${names(S.P.filter(p=>p.l==l&&p.j==j))}`};
 const row=(p,right='',extra='')=>`<div class="p"><div class="c" style="margin:0"><b>${S.P.indexOf(p)+1}.</b><span style="flex:1">${esc(p.n)}${p.l?` <b>[${esc(p.l)}]</b>`:''}</span>${right}</div>${extra}</div>`;
+const LINK=location.href.split('#')[0];
+if(location.hash)history.replaceState(null,'',LINK);
+onhashchange=()=>{const t=decodeURIComponent(location.hash.slice(1));tab=ORDER.includes(t)?t:'';open=edit=0;arm='';render();scrollTo(0,0)};
 const V={
 'Crew Chief':()=>hist('cc'),
 'Working':()=>hist('wk'),
@@ -46,6 +50,8 @@ const V={
 box(b('open',p.id,'Permanent status ▾',open==p.id))+(open==p.id?box(S.perm.map(x=>b('perm',p.id+'|'+x,x,p.l==x)).join('')):'')+(p.l?'':box(S.stat.map(x=>b('st',p.id+'|'+x,x,p.s==x)).join(''))))).join(''),
 'Available':()=>free().map(p=>row(p,'',box(S.duty.map(k=>b('tag',p.id+'|'+k,k,p.d.includes(k))).join('')))).join(''),
 'Setting':()=>'<h2>New name</h2>'+box('<input id="nn" placeholder="New name"><input id="ns" type="number" placeholder="Serial" style="width:90px">'+b('add','','Add'))+
+'<h2>Daily remark options</h2>'+box('<input id="nstat" placeholder="New remark">'+b('oadd','stat','Add'))+box(S.stat.map(x=>b('odel','stat|'+x,(arm=='stat'+x?'Confirm? ':'✕ ')+x)).join(''))+
+'<h2>App link</h2><p style="word-break:break-all">'+esc(LINK)+'</p>'+box(b('copy','','Copy link')+b('share','','Share link'))+
 '<h2>Available page options</h2>'+box('<input id="nd" placeholder="New option">'+b('oadd','duty','Add'))+box(S.duty.map(x=>b('odel','duty|'+x,(arm=='duty'+x?'Confirm? ':'✕ ')+x)).join(''))+
 '<h2>Add many names</h2><textarea id="bulk" rows="5" placeholder="One name per line"></textarea>'+box(b('bulk','','Add names'))+
 '<h2>Backup</h2>'+box(b('backup','','Download backup'))+'<label>Restore from file <input type="file" id="rf" accept=".json"></label>'+
@@ -57,7 +63,7 @@ box(`<label>Date <input type="date" data-d="${esc(k)}" value="${dt(k)}"></label>
 const ORDER=['All Person','Available','Insp Team','Summary','Return Unit','Crew Chief','Working','Setting'];
 function render(){const out=S.P.filter(p=>p.l||p.s).length;
 $('sum').textContent=`Total ${S.P.length}, On Parade ${S.P.length-out}, Out ${out}${warn}`;
-$('nav').innerHTML=ORDER.map(t=>b('tab',t,t,tab==t)).join('');$('v').className=tab=='All Person'?'all':'';$('v').innerHTML=V[tab]()}
+$('nav').style.flexDirection=tab?'row':'column';$('nav').innerHTML=(tab?b('back','','← Back')+`<h2 style="flex:1;margin:0">${tab}</h2>`:ORDER.map(t=>b('tab',t,t)).join(''));$('v').className=tab=='All Person'?'all':'';$('v').innerHTML=tab?V[tab]():''}
 const add=(n,at)=>{n=n.trim();if(n)S.P.splice(at>0?at-1:S.P.length,0,{id:Math.max(0,...S.P.map(p=>p.id))+1,n,l:'',s:'',d:[],cc:[],j:''})};
 const flip=(a,x)=>a.includes(x)?a.filter(y=>y!=x):[...a,x];
 const send=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent(t));
@@ -67,7 +73,10 @@ const before=snap();
 if(a=='backup'){save();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='parade-backup-'+iso(0)+'.json';l.click();return}
 const ask=k=>{if(arm==k)return true;arm=k;render();return false};
 if(a=='send')return send(msg(v));if(a=='join')return send(join(v));
-if(a=='tab'){tab=v;open=edit=0}
+if(a=='tab'){location.hash=encodeURIComponent(v);return}
+if(a=='back')return history.back();
+if(a=='copy'){navigator.clipboard.writeText(LINK).then(()=>el.textContent='Copied',()=>el.textContent='Copy failed');return}
+if(a=='share')return send(LINK);
 if(a=='open')open=open==i?0:+i;
 if(a=='edit')edit=edit==i?0:+i;
 if(a=='perm'){p.l=p.l==x?'':x;p.s='';p.d=[];p.cc=[];p.j='';open=0}
