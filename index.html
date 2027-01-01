@@ -11,8 +11,19 @@ nav,.c{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}nav button{flex:1 1 30%}
 #v.all>.p{border-bottom:4px solid var(--ol)}
 #nav{gap:4px}#nav button{flex:0 0 calc(33.33% - 3px);padding:3px 4px;font-size:14px}
 #nav{flex-direction:column;flex-wrap:nowrap;gap:8px}#nav button{flex:none;width:100%;padding:12px;font-size:18px;text-align:left}
+:root,:root[data-theme]{color-scheme:dark;--bg:#171a12;--card:#242a1b;--ink:#eef0e4;--line:#3b4330;--ol:#a9bd78;--on:#171a12}
+button,a.b,input,textarea{border-radius:10px}.p{border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.hd{background:#3f5a32;border-radius:18px;padding:14px;color:#fff}.hd .c{margin:0;align-items:center}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0;text-align:center}.g div{background:var(--card);border-radius:14px;padding:8px}.g b{display:block;font-size:28px}
+#nav.home{display:grid;grid-template-columns:1fr 1fr}#nav.home button{text-align:left;border-left:6px solid #d4a62a;font-weight:700}#nav.home button:last-child:nth-child(odd){grid-column:span 2}#nav small{display:block;font-weight:400;font-size:13px;opacity:.7}
+#nav:not(.home){background:#3f5a32;color:#fff;border-radius:14px;padding:8px;align-items:center}#nav:not(.home) h2{border:0}#nav:not(.home) button{width:auto}
+#v .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.t{display:flex;gap:10px;align-items:center}.t i{width:7px;align-self:stretch;border-radius:4px;background:#d4a62a}.t span{flex:1;font-size:18px;font-weight:700}.t small{display:block;font-size:14px;font-weight:400;opacity:.7}
+#v.all>.card{border-bottom:4px solid var(--ol)}#v .c>button,#v .c>a.b{flex:1;text-align:center}#v h2{color:#d4a62a;border:0;margin:14px 0 4px}
+#nav:not(.home){position:sticky;top:env(safe-area-inset-top,0px);z-index:9}
+.g button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;font-size:14px}.g button.on{border:2px solid var(--ol);background:var(--card);color:var(--ink)}.g b{display:block;font-size:28px}
 </style></head><body>
-<div class="c"><h1 style="flex:1">Parade State</h1><button id="sv" class="on">Save</button><button data-a="clear">Clear</button></div><div id="sum"></div><nav id="nav"></nav><main id="v"></main>
+<div id="top"></div><nav id="nav"></nav><main id="v"></main>
 <script>
 const K='ps',RANK=/^(H\/Capt|H\/Lt|MWO|SWO|WO)\b/i;
 const def={P:[],perm:['P/L','C/L','L/S','RP','Mess Com','Others'],stat:['D/NCO','D/JCO','N/D','C/D','K/D','Working','CMH'],duty:['Pre Flt','L/F','N/F','Working'],tpl:{},off:{'Pre Flt':1},date:{}};
@@ -20,13 +31,13 @@ let S=def,t0=0,doc=null;
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const load=(P,o,x)=>{Object.assign(S,x||{});if(o){S.perm=o.a;S.stat=o.b}S.P=P.map(p=>{let l=p.l===true||p.l=='Leave'?'P/L':p.l||'',s=p.s||'';if(S.perm.includes(s)){l=s;s=''}return {...p,l,s,d:p.d||[],cc:p.cc||[],j:p.j||''}})};
 load(ls('parade-v2')||[],ls('parade-v2o'),ls('parade-v3x'));t0=ls('parade-v2t')||0;
-const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log}});
+const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log,bk:S.bk,key:S.key}});
 let tab='',open=0,edit=0,arm='';
 let warn='';
-const snap=()=>{const r=[];S.P.forEach(p=>{p.cc.forEach(k=>r.push(['cc',dt(k),p.n+' ('+k+')']));if(!p.l&&(p.s=='Working'||p.d.includes('Working')))r.push(['wk',iso(0),p.n])});return r};
+let snap=()=>{const r=[];S.P.forEach(p=>{p.cc.forEach(k=>r.push(['cc',dt(k),p.n+' ('+k+')']));if(!p.l&&(p.s=='Working'||p.d.includes('Working')))r.push(['wk',iso(0),p.n])});return r};
 const logIt=(a,z)=>{const key=r=>r.join('|'),A=a.map(key),Z=z.map(key);a.filter(r=>!Z.includes(key(r))).forEach(([g,d,n])=>{const l=(S.log[g][d]||[]).filter(x=>x!=n);if(l.length)S.log[g][d]=l;else delete S.log[g][d]});z.filter(r=>!A.includes(key(r))).forEach(([g,d,n])=>{const l=S.log[g][d]||=[];if(!l.includes(n))l.push(n)})};
 const hist=g=>Object.keys(S.log[g]).sort().reverse().map(d=>`<h2>${dmy(d)}</h2>`+S.log[g][d].map((n,i)=>`<div class="p">${i+1}. ${esc(n)}</div>`).join('')).join('')||'<p>No record yet.</p>';
-const save=(t=Date.now())=>{try{const d=data();localStorage.setItem('parade-v2',d.j);localStorage.setItem('parade-v2o',JSON.stringify(d.o));localStorage.setItem('parade-v3x',JSON.stringify(d.x));localStorage.setItem('parade-v2t',t);warn=''}catch(e){warn=' (not saved on this device)'}};
+let save=(t=Date.now())=>{try{const d=data();localStorage.setItem('parade-v2',d.j);localStorage.setItem('parade-v2o',JSON.stringify(d.o));localStorage.setItem('parade-v3x',JSON.stringify(d.x));localStorage.setItem('parade-v2t',t);warn=''}catch(e){warn=' (not saved on this device)'}};
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const b=(a,v,t,on)=>`<button data-a="${a}" data-v="${esc(v)}" class="${on?'on':''}">${esc(t)}</button>`;
 const box=h=>`<div class="c">${h}</div>`;
@@ -70,7 +81,7 @@ const send=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):window.ope
 document.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;
 const a=el.dataset.a,v=el.dataset.v||'',[i,x]=v.split('|'),p=S.P.find(q=>q.id==i);
 const before=snap();
-if(a=='backup'){save();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='parade-backup-'+iso(0)+'.json';l.click();return}
+if(a=='backup'){S.bk=iso(0);save();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='parade-backup-'+iso(0)+'.json';l.click();return}
 const ask=k=>{if(arm==k)return true;arm=k;render();return false};
 if(a=='send')return send(msg(v));if(a=='join')return send(join(v));
 if(a=='tab'){location.hash=encodeURIComponent(v);return}
@@ -96,8 +107,101 @@ document.onchange=e=>{const t=e.target,d=t.dataset,before=snap();
 if(d.t){S.tpl[d.t]=t.value}else if(d.d){S.date[d.d]=[iso(0),t.value||iso(S.off[d.d]||0)]}else if(d.j){S.P.find(q=>q.id==d.j).j=t.value}
 else if(t.id=='rf'){t.files[0].text().then(s=>{const o=JSON.parse(s);if(!Array.isArray(o.P))throw 0;S=o;S.log||={cc:{},wk:{}};save();render()}).catch(()=>alert('Not a valid backup file'));return}else return;
 logIt(before,snap());save();render()};
-if(!S.log){S.log={cc:{},wk:{}};logIt([],snap())}
-render();
-$('sv').onclick=e=>{const el=e.target;save();el.textContent=warn?'Try again':'✓ Saved';setTimeout(()=>el.textContent='Save',3000)};
+
+const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAOEklEQVR4nO2de3Qc1X3HP787s7Oy3pYf2PhVI7DBYIMfFCjGgrqQ2OD6QGIbFIxpEwyYECAltJQTfAqltLTpCRQTAqEtBASxgcTxK6R1QeIVKMjYvAxxDcE22GCE/JR2Z+b++seuhGwkS9ZqNWtJX509R9q9ujP7+975Pb73zlyhk5heOeUYa6hQ1WmqTAAdAZQAXmf7PEKQBHaBbBFhg4jUGEv12qrXNnemMzmcxhULKvIk3He+Yi/DMlWMlAmggKqmfukNEBARmr+71ToMLwjmEXUKVlU/XN14GF11rN3ZlRPnYsxNApMQQa1Fe4vB24EIiDGgikIt1t71XNW6pXRgSLZLQMWlE48F+RcjMhsFa/usfigYIyBgVZeD3lj96LpNh2p/SAKmXTpxlqi533Hk6DCwXXumPRyOawhD/VjFXlXz6LoVbbUzbX0wrXLSQoNZJkKf8TuBMLCIcLTBLJtWOWlhW+1avQKmVU5aaIzch+Jon6PPCCICQmitLqqpqn3gK58f/EZF5aQLxMhTKF6f8bsGaRKSavUb1VW1Kw/4rOUf0yunHBNiX8TIEO0Ltl0KMQJWtzuYM1vWDM0xYM4cHF/Du8U1fcbPAtQq4pohvoZ3z5mD0/R+MwGfxiZf5LjmAtsXcLMGG1gc11zwaWzyRU3vGUhVuKje0msq2SiRkg1uqVhQkQfgAqi/e6bjOifbMHdGf2ChqzyhEXDbTLi7F9YqxjUnh/7umcDTLoAgl0d7WgcitHDcAMuYATZjw4UKmz43vPe5IV2k5gTSNn9azrp0wmgJ3VpjKM2FrDOwcG55yJyTfDyTub4ngG/hl++6rH7fzYkrQQSspV6dYJIr6pxjHCnNhcwnVBhUoMw63scAibBr+jUC548JeOMTh0/2Ck7El4EqGEdKrTrnGFGm5cplaRUGFyj5boqMruw3z4WjChWbI2FOAFGmucCE7nI9Vi1hGKbmDlrxxr5Vgi4a9a0hCAOSPqhtbcgpIoLjOBjJvp9K23yCCzJcuyH/TPpJigqKGDV0JPn98mltMiHAMDK/HtV36epwqaocN+pYnLIyXGnlMhBhf2MDWz75iPq9u/HcWEpCyBJSNpfhLmgpmsUDqRLakJnTvs4lM+YydNBQHMdpta0Yj307XmHbS99HpPU2nUUQBlw+ez6FwyrQMNlqG2st23fuYOkzT7KyejUGkz0SFEBLXZBYdo6Qgh/4XDxjLosuvrLZBYVh635GNMRm0Ulbm3aBbR1fhGGDj+bGy2+gf3EpD//qUWKxbJpHYll1dkEYUD6ynAWzLyUIA4IgoF2FVZpmWrsamu77EC1UCcIAP/D51vmXcEL58QRBkIVz+RJZJSAMQ8485XSKCoo6NrI1xCsYjuOVorbrvrhqgIkV4RWOAtt+lLfW0i+vH1MnnUnYgfaZwM1q7whDBw1tf9SnoRri5g9hwLgr2fnm3Vh/L5kHY0XcfMpOuIJY4QjU+h37L2sZOmhIVgMxZJ2Aw4dan6KR5+OVjiVR93baYJ01goJxyes/jnjJmA4bvzuRcwRAioR4cTnxkjFd1GGYk8aHHCUASMeA7AbAXEAOSFO9G30ERIycdUEAxhhibgxUSQZ+h7OpIwk5S4DjOOzas5sn1iyltKiEC6fPxnXdHkdCThLgGEMimeAfH/pnal57HhFhUNkgzj1jOkm/dR3nSEVkBBgxOI5DGIZYtQe8rwo//vm9vPTGy+T3y0etUphfSEvV1hiDZFikKZpV7akjiIQAI4b9jfvZtGUz5cNHU1RQRBAGKT3edbj/Fw+y5vnfEI/F8cOAK+d8h9MmnIrv++n/F+p317OvsSEjClzXZUBJGUYksgUh3U6AiBDakH/69x/x3KvVTBw3kcVX38LA0gEYY3h8zVKeWLMUL+aR9JNcPGMulTPnEYSpmsAxDn/4+COer30pJZRlUCQDjCs/nlNPmoxqNFdCt6ehIkJDooF3N28k5sZYv3E9i5fcRv2eXfzXy2t5cNlDOI5Dwk/ytTPPY+Gcb7eYRUsJmlt2bKMxkUi5IZHOvYygqny0fSt+6Gdd82kL3U6AtZbiwmIunz2/Oc18e9M7fP+uH3DPY0tQVXzf5/QJf8wNl30PI+aAGGFVGT1sFAX5+QBIBj+O41A+YjQxNxZZdhVJDAiCgNl/OgurlnseW4LjOHy47Q8YYwjCgBOOOZ6bv3MT/eJ5za6nCdZajh40lAsqZtCYaCATH+Q6LiWFJZEG4siyoGQywYXTZwNwz2NLgNTs2bCjhvHDq26mrKQ/ftC6gGbVUtAvn8L8gozPo1dmQZCKgclkkgunz8aI4YFlD1FUUMgPr7yZkUNGkGgn31fVHlGURVqIKUoimWDW2TOZcuJkPM+jrLh/u8bvSciJStgPAo4aMBhFv+LzezpyggAg63OvuYqclqNFBC/mpRTRHoqcJUAkVSg9//qLrNu4HmNy9lQzQs64oJYQEVzH5afLfsbPV1SR58W584a/59QTJ7eZmh6piJQAY0yrebgX83hi9VIeX/0L8rw4DYkG6nbVHXAVdJV0EHUqGwkBQkqL2bNvD0UFRQfk9HnxPH7zwm954MkvNaEZU79GxZSzmucCjKQq5mTgZ6TFOcYQ9+K9rxIWI/zHLx9hZfUqzjntHBbNW9isC728/hX+9ZG7saoEQUoT+qsF1+O5HqENMcZQV1/Hi+t+x/5EQ0ZzAkaEk4+fwHGjyiMjodsJMMawe98eVlav5ovd9Tz526fw/SQ3/sUNbPzgPe782V00Jhqx1qY0oStuIq+FJmREeO/DTXxa91nG2VFoQ976/duMHjYKxzh0xzL9g9HtBFhrKS4o4pzTzubJZ54i7sVZ8dwqGpMJNm/ZzBe7vgBIa0J/y4Di/iRbBF4FBpT2xxiTrh0674SsVcpKynAcp3epoarKonkL8QOfX//PCjzP479fWotxDCKGkqLitCY0/CuyRBiGHDuynH55/di7b2+ng7EqxGIuI4YM74qv1GlERoAxhusv/S6osvzZlcQ9D2stcS/O33z7B5x07Dgak4k2+xg5ZETGmVDTnHCUmVBkaai1NkXC/GsRMfxq7XLiXpwb5l/LmRPPoDFx6Meu9RTpItI6oImE731rEaeNn0JBfiGnjJ3QrvF7EiKvhK21iAhnTZ6amo7sYZVue4icAEjFhJ624KqjyHmFyzFOjxXiIMcJcB2XHXWfUr9nV5u3th7pyFkC8rw4a195loWLr+baO67ng60f4jo54TG7FDlJQNyL87sNr/Kjh3/M3oZ9bN76AW9veqdHXgWRDamWOk7LzMeLeby7eSP/8OCXmtD4MeM545TTm9uJSHoRryWjtYnpQq7XqaGu4/Dsq9WsqlnDn50xnRlTzyPpJ4m5Mbbu2Mbt99/JF7u/1IQWX30Lg/oPxA9SSwgbE428sXEDezKSIhTXdTnp2HEMHjCot6mhe7nvifvZ9uknrHv3DRLJRr553kV8VvcZt//0Tj7avgXXOBS3ogk5xvDO/23k7U0bcd3MXFIYWvY37GfGWeelrqjeoIaqKnnxPP5o2Ci279wBAv9WdR9BELBu43re2fQOMTeGF/O4uQ1NyBgHuuSJBtq8wDcK40NEBMRcl7/+yxtZfN/tvPn+W3gxj3sf/0nzKghV5br53+VPTjmDxuSBskRoLePKx6Jq2b13TwaCnOK6MU44ZuxXFgB3JyKJAWEYMrD/QP7umltZvOQ23nz/LeJePC1FBFw17wpmnvX1rxgfUgR6MY/JJ07skgfKqdXIjA8RpqF+4DOwdAC3XXMr48eMZ1/DPhoSjcyb8U0umTH3kNKEqqYee2MzfB10e1QUiLSy8QOfstIybrvmVpY+8ySlRSV849wLD7gho6cj8tIyCAJKi0u45pKrmu8HjnpUdiciJwBShVDiELNfPRk5KUX0JvQREDH6CIgYfQREjD4CIoYBzeoseNR3IWaC7J+7+gakPnsP1Vc+2PZhZHehZwJjDB9s+zB7BaEASL0B3ZrpU0faguu6vFD7Itt37iDm5kTJ0SG4jsvO+s+p/t+arE2DprcC3WqADdkaoI5x2L5zB/c8toSGxkbyvHjzKodcfDXdL5AMktxb9RO2bN+atWnQtM03uCrUKCzIylFITTHWvPY8dbvquGTGXMaOHosX88i9vW8F30/y+4828cSaZbyxcX36PLMDBVSo6bYtTJqmE/sX92+WnnMJIkIimaB+dz1WbVbvzGy5hYkAVFRO+rVxzKzu2EXJWhvZ7FN7EKRbFoEZx2BDu6K6qvbPU9tYof8JzMr6kaFHr3I7HKRtnirEJFa82gZ2vTFHXrp4pMEYwQZ2vcSKV0OagOqHqxsRuSNnNtnqyRBA5I6mfeeb/cFg//Wnw8CuNLmw0VYPhXENYWBXDvZff7r5vaZfli0jjIlznQZ2u/S5oi6HGEEDuz0mznXLltF8e88Bw31t1WubFa4AkkeifJCrSNsyqXBFy72EoRU1tLqqdqW1ei1C2EdC5mixpfm1B++mDW3I0TVVtQ9Yq4sQEn3uqPOQ1O6hibb2k4dDzAfUVNU+YLFzVPnY6QvMhw3HNajyscXOacv40M6ETM2j61YgtiK0drlxhL46oX0YIxhHCK1djtiKmkfXrThU+45aVM6unDgXY24SmIQIam1ruxH2SoiAGAOqKNRi7V3PVa1bSgcUx8Ma0hULKvIk3He+Yi/DMlWMlDUtUlbV3BM4swVJBdfm7261DsMLgnlEnYJVTUVWB7vqHKZXTjnGGipUdZoqE0BHACVA9jTc3EAS2AWyRYQNIlJjLNUHp5cdxf8Do/5PIiISjwMAAAAASUVORK5CYII=';
+const U={f:'All',a:'All',k:'',cc:'',wk:''};
+const chips=(key,list)=>box(list.map(([v,t])=>`<button data-u="${key}|${esc(v)}" class="${U[key]==v?'on':''}">${esc(t)}</button>`).join(''));
+const outs=()=>S.P.filter(p=>p.l||p.s);
+const sumText=()=>`Assalamualaikum sir.\nParade State on: ${dmy(iso(0))}\nTotal ${S.P.length}, On Parade ${S.P.length-outs().length}, Out ${outs().length}\n\n`+[...S.perm,...S.stat].map(x=>{const a=S.P.filter(p=>p.l==x||(!p.l&&p.s==x));return a.length?`${x}: ${a.length}\n${names(a)}\n`:''}).join('');
+const allPage=V['All Person'],avail=V['Available'],setting=V['Setting'];
+Object.assign(V,{
+'All Person':()=>'<input id="q" placeholder="Search name" style="width:100%">'+S.P.filter(p=>U.f=='All'||(U.f=='Out'?p.l||p.s:p.l)).map(p=>row(p,p.s?`<b>${esc(p.s)}</b>`:'',box(b('open',p.id,'Permanent status ▾',open==p.id))+(open==p.id?box(S.perm.map(x=>b('perm',p.id+'|'+x,x,p.l==x)).join('')):'')+(p.l?'':box(S.stat.map(x=>b('st',p.id+'|'+x,x,p.s==x)).join(''))))).join(''),
+'Available':()=>`<h2>Available: ${free().length}</h2>`+chips('a',[['All','All'],...S.duty.map(k=>[k,k])])+free().filter(p=>U.a=='All'||p.d.includes(U.a)).map(p=>row(p,'',box(S.duty.map(k=>b('tag',p.id+'|'+k,k,p.d.includes(k))).join('')))).join(''),
+'Insp Team':()=>{if(!S.duty.includes(U.k))U.k=S.duty[0]||'';const k=U.k;if(!k)return '';const a=on(k);return chips('k',S.duty.map(x=>[x,`${x} (${on(x).length})`]))+a.map(p=>row(p,RANK.test(p.n)?b('cc',p.id+'|'+k,'Crew Chief',p.cc.includes(k)):'')).join('')+box(`<label>Date <input type="date" data-d="${esc(k)}" value="${dt(k)}"></label>`)+`<pre class="p" style="white-space:pre-wrap">${esc(msg(k))}</pre><details><summary>Edit message</summary><textarea rows="8" data-t="${esc(k)}">${esc(S.tpl[k]||dflt(k))}</textarea>${box(b('reset',k,'Reset message'))}</details>`+box(b('send',k,'Send message',1))},
+'Summary':()=>`<div class="g"><div><b>${S.P.length}</b>Total</div><div><b>${S.P.length-outs().length}</b>On Parade</div><div><b>${outs().length}</b>Out</div></div>`+[...S.perm,...S.stat].map(x=>{const a=S.P.filter(p=>p.l==x||(!p.l&&p.s==x));return a.length?`<h2>${esc(x)}: ${a.length}</h2>`+a.map(p=>`<div class="p"><b>${S.P.indexOf(p)+1}.</b> ${esc(p.n)}</div>`).join(''):''}).join('')+box('<button data-u="send|" class="on">Send summary</button>'),
+'Return Unit':()=>'<h2>Joining soon</h2>'+S.P.filter(p=>p.l).sort((x,y)=>(x.j||'9').localeCompare(y.j||'9')).map(p=>row(p,b('perm',p.id+'|'+p.l,'Returned'),box(`<label>Joining date <input type="date" data-j="${p.id}" value="${p.j}"></label>`+(p.j?b('join',p.j+'@'+p.l,'Message')+`<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Dhaka&text=Send+joining+message&dates=${p.j.replace(/-/g,'')}T180000/${p.j.replace(/-/g,'')}T181500">6 pm reminder</a>`:'')))).join(''),
+'Crew Chief':()=>log('cc'),'Working':()=>log('wk'),
+'Setting':()=>setting().replace(/<h2>App link.*?(?=<h2>Available)/s,`<h2>App link</h2><p style="word-break:break-all">${URL_}</p>`+box(b('copy','','Copy link')+b('share','','Share link'))).replace(/<h2>Backup<\/h2>.*?(?=<h2>Edit names)/s,'<h2>Backup</h2><p>Download and Restore work in the phone app.</p>')
+});
+const URL_=location.href.split('#')[0];
+function log(g){const days=Object.keys(S.log[g]).sort().reverse().filter(d=>!U[g]||d==U[g]);return box(`<input type="date" data-p="${g}" value="${U[g]}"><button data-u="${g}|">All dates</button>`)+(days.map(d=>`<h2>${dmy(d)} (${S.log[g][d].length})</h2>`+S.log[g][d].map((n,i)=>`<div class="p">${i+1}. ${esc(n)}</div>`).join('')).join('')||'<p>No record.</p>')}
+const SUB={'All Person':'Remark & status','Available':'Duty tag','Insp Team':'Send message','Summary':'Out list','Return Unit':'Leave & joining','Crew Chief':'Date wise','Working':'Date wise'};
+const clock=()=>{const e=$('clk');if(e)e.textContent=new Date().toTimeString().slice(0,5)};setInterval(clock,10000);
+render=function(){const o=outs().length;
+$('top').innerHTML=tab?'':`<div class="hd"><div class="c"><img src="${LOGO}" width="48" alt=""><h1 style="flex:1">Parade State</h1><button data-a="tab" data-v="Setting" aria-label="Setting">⚙</button></div><div style="white-space:nowrap">Army Avn Maint Wksp</div><div>Airbus Heli Fleet</div><div id="clk" style="font-size:36px;font-weight:700"></div>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</div><div class="g"><div><b>${S.P.length}</b>Total</div><div><b style="color:#a9d678">${S.P.length-o}</b>On Parade</div><div><b style="color:#f0b552">${o}</b>Out</div></div>`;
+const nav=$('nav');nav.className=tab?'':'home';nav.style.flexDirection='row';
+nav.innerHTML=tab?b('back','','← Back')+`<h2 style="flex:1;margin:0">${tab}</h2>`+(warn?`<small>${warn}</small>`:''):ORDER.filter(t=>t!='Setting').map(t=>`<button data-a="tab" data-v="${t}">${t}<small>${SUB[t]}</small></button>`).join('');
+const list=a=>a.length?a.map(esc).join(', '):'None';
+$('v').className=tab=='All Person'?'all':'';
+$('v').innerHTML=tab?V[tab]():`<div class="p"><b>Today's Crew Chief:</b> ${list(S.log.cc[iso(0)]||[])}<br><b>Joining tomorrow:</b> ${list(S.P.filter(p=>p.l&&p.j==iso(1)).map(p=>p.n))}<br><b>Last backup:</b> ${S.bk?dmy(S.bk):'Not yet'}</div>`+box('<button data-u="send|" class="on" style="width:100%">Send today\'s state</button>');clock()};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-u]');if(!el)return;const [k,v]=el.dataset.u.split('|');if(k=='send')return send(sumText());U[k]=v;render()});
+document.addEventListener('input',e=>{if(e.target.id=='q'){const q=e.target.value.toLowerCase();$('v').querySelectorAll('.p').forEach(r=>r.style.display=r.textContent.split('Permanent')[0].toLowerCase().includes(q)?'':'none')}});
+document.addEventListener('change',e=>{const g=e.target.dataset.p;if(g){U[g]=e.target.value;render()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+
+const card=(title,sub,right='',extra='')=>`<div class="card"><div class="t"><i></i><span>${esc(title)}<small>${esc(sub)}</small></span>${right}</div>${extra}</div>`;
+const nm=p=>`${S.P.indexOf(p)+1}. ${p.n}`;
+const sec=(id,title,sub,body,label='Open')=>card(title,sub,`<button class="on" data-u="o|${U.o==id?'':id}">${U.o==id?'Close':label}</button>`,U.o==id?body:'');
+const opts=(g,input)=>box(`<input id="${input}" placeholder="New option">`+b('oadd',g,'Add'))+box(S[g].map(x=>b('odel',g+'|'+x,(arm==g+x?'Confirm? ':'✕ ')+x)).join(''));
+const cats=()=>[...S.perm,...S.stat].map(x=>[x,S.P.filter(p=>p.l==x||(!p.l&&p.s==x))]).filter(c=>c[1].length);
+U.o='';
+Object.assign(V,{
+'All Person':()=>'<input id="q" placeholder="Search name" style="width:100%">'+S.P.filter(p=>U.f=='All'||(U.f=='Out'?p.l||p.s:p.l)).map(p=>card(nm(p),p.l||p.s||'Present','',box(b('open',p.id,'Permanent status ▾',open==p.id))+(open==p.id?box(S.perm.map(x=>b('perm',p.id+'|'+x,x,p.l==x)).join('')):'')+(p.l?'':box(S.stat.map(x=>b('st',p.id+'|'+x,x,p.s==x)).join(''))))).join(''),
+'Available':()=>`<h2>Available: ${free().length}</h2>`+chips('a',[['All','All'],...S.duty.map(k=>[k,k])])+free().filter(p=>U.a=='All'||p.d.includes(U.a)).map(p=>card(nm(p),p.d.join(', ')||'No duty yet','',box(S.duty.map(k=>b('tag',p.id+'|'+k,k,p.d.includes(k))).join('')))).join(''),
+'Insp Team':()=>{if(!S.duty.includes(U.k))U.k=S.duty[0]||'';const k=U.k;if(!k)return '';return chips('k',S.duty.map(x=>[x,`${x} (${on(x).length})`]))+on(k).map(p=>card(nm(p),p.cc.includes(k)?'Crew Chief':'Member',RANK.test(p.n)?b('cc',p.id+'|'+k,p.cc.includes(k)?'✓ Chief':'Crew Chief',p.cc.includes(k)):'')).join('')+`<h2>Date: ${dmy(dt(k))}</h2>`+box(`<input type="date" data-d="${esc(k)}" value="${dt(k)}">`)+`<h2>Message preview</h2><pre class="card" style="white-space:pre-wrap">${esc(msg(k))}</pre><details><summary>Edit message</summary><textarea rows="8" data-t="${esc(k)}">${esc(S.tpl[k]||dflt(k))}</textarea>${box(b('reset',k,'Reset message'))}</details>`+box(b('send',k,'Send message',1))},
+'Summary':()=>box(`<button class="on">Total ${S.P.length}</button><button>On Parade ${S.P.length-outs().length}</button><button>Out ${outs().length}</button>`)+cats().map(([x,a])=>card(`${x} : ${a.length}`,'','',a.map(p=>`<div style="padding:4px 17px">${esc(nm(p))}</div>`).join(''))).join('')+box('<button data-u="send|" class="on">Send summary</button>'),
+'Return Unit':()=>'<h2>Joining soon</h2>'+S.P.filter(p=>p.l).sort((x,y)=>(x.j||'9').localeCompare(y.j||'9')).map(p=>card(`${nm(p)} [${p.l}]`,p.j?'Joining: '+dmy(p.j):'Set joining date',b('perm',p.id+'|'+p.l,'Returned',1),box(`<input type="date" aria-label="Joining date" data-j="${p.id}" value="${p.j}">`+(p.j?b('join',p.j+'@'+p.l,'Message')+`<a class="b" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Dhaka&text=Send+joining+message&dates=${p.j.replace(/-/g,'')}T180000/${p.j.replace(/-/g,'')}T181500">6 pm reminder</a>`:'')))).join(''),
+'Setting':()=>'<h2>Names</h2>'+sec('n','Add / edit names','Serial, rank, delete',box('<input id="nn" placeholder="New name"><input id="ns" type="number" placeholder="Serial">'+b('add','','Add'))+'<textarea id="bulk" rows="4" placeholder="One name per line"></textarea>'+box(b('bulk','','Add many names'))+S.P.map((p,i)=>card(nm(p),'',b('edit',p.id,'✎'),edit==p.id?box(`<input id="en" value="${esc(p.n)}"><input id="es" type="number" value="${i+1}">`+b('ok',p.id,'Save')+b('del',p.id,arm=='del'+p.id?'Confirm?':'Delete')):'')).join(''))+
+'<h2>Options</h2>'+sec('r','Daily remarks','Add or remove',opts('stat','nstat'))+sec('d','Duty options','Available page',opts('duty','nd'))+
+'<h2>Data</h2>'+card('Backup',S.bk?'Last: '+dmy(S.bk):'Not yet','<button class="on" data-a="backup">Download</button>')+card('Restore','Choose a backup file','','<input type="file" id="rf" accept=".json" aria-label="Restore file">')+sec('l','App link','Copy or share',`<p style="word-break:break-all">${URL_}</p>`+box(b('copy','','Copy link')+b('share','','Share link')),'Share')
+});
+function log(g){const month=iso(0).slice(0,7),days=Object.keys(S.log[g]).sort().reverse().filter(d=>!U[g]||(U[g]=='m'?d.startsWith(month):d==U[g]));return box(`<input type="date" data-p="${g}" value="${U[g]=='m'?'':U[g]}">`)+chips(g,[['','All dates'],['m','This month']])+(days.map(d=>`<h2>${dmy(d)} — ${S.log[g][d].length}</h2>`+S.log[g][d].map(n=>{const m=n.match(/^(.*) \(([^()]*)\)$/);return g=='cc'&&m?card(m[1],m[2]):card(n,g=='wk'?'Working':'')}).join('')).join('')||card('No record',''))}
+
+Object.assign(U,{q:'',st:'',he:''});
+const stats=()=>{const o=outs().length,s=(k,t,n,c)=>`<button ${k?`data-u="st|${U.st==k?'':k}"`:''} class="${k&&U.st==k?'on':''}">${t}<b style="color:${c}">${n}</b></button>`;return `<div class="g">${s('','Total',S.P.length,'var(--ink)')}${s('on','On Parade',S.P.length-o,'#a9d678')}${s('out','Out',o,'#f0b552')}</div>`+(U.st?`<div class="card">${S.P.filter(p=>U.st=='out'?p.l||p.s:!(p.l||p.s)).map(p=>`<div>${esc(nm(p))}${U.st=='out'?` <b>(${esc(p.l||p.s)})</b>`:''}</div>`).join('')||'None'}</div>`:'')};
+const find=()=>{const q=U.q.trim().toLowerCase();$('v').querySelectorAll('.card').forEach(c=>{const n=c.querySelector('.t span')?.firstChild?.textContent.replace(/^\d+\.\s*/,'').toLowerCase()||'';c.style.display=!q||n.startsWith(q)||n.split(/[\s.\/]+/).some(w=>w.startsWith(q))||n.includes(' '+q)?'':'none'})};
+document.addEventListener('input',e=>{if(e.target.id=='q'){U.q=e.target.value;find()}});
+function log(g){const month=iso(0).slice(0,7),days=Object.keys(S.log[g]).sort().reverse().filter(d=>!U[g]||(U[g]=='m'?d.startsWith(month):d==U[g]));
+const form=(d,i,n)=>box(`<input type="date" id="hd" value="${d}"><input id="hn" value="${esc(n)}" placeholder="Name">`+`<button class="on" data-x="hsave|${g}|${d}|${i}">Save</button><button data-x="hcancel">Cancel</button>`);
+return box(`<input type="date" data-p="${g}" value="${U[g]=='m'?'':U[g]}">`)+chips(g,[['','All dates'],['m','This month']])+box(`<button class="on" data-x="hnew|${g}">Add record</button>`)+(U.he==g+'|new'?form(iso(0),-1,''):'')+(days.map(d=>`<h2>${dmy(d)} — ${S.log[g][d].length}</h2>`+S.log[g][d].map((n,i)=>{const id=g+'|'+d+'|'+i;return card(n,'',`<button data-x="hedit|${id}" aria-label="Edit">✎</button><button data-x="hdel|${id}">${arm==id?'Confirm?':'✕'}</button>`,U.he==id?form(d,i,n):'')}).join('')).join('')||card('No record',''))}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!el)return;const [a,g,d,i]=el.dataset.x.split('|');
+const drop=()=>{S.log[g][d].splice(+i,1);if(!S.log[g][d].length)delete S.log[g][d]};
+if(a=='clra'){if(el.textContent!='Confirm?'){el.textContent='Confirm?';return}S.P.forEach(p=>{p.d=[];p.cc=[]});save()}
+if(a=='hnew')U.he=g+'|new';
+if(a=='hedit')U.he=[g,d,i].join('|');
+if(a=='hcancel')U.he='';
+if(a=='hdel'){const id=[g,d,i].join('|');if(arm!=id){arm=id;render();return}drop();U.he='';arm='';save()}
+if(a=='hsave'){const day=$('hd').value,n=$('hn').value.trim();if(!day||!n)return;if(+i>=0){if(day==d)S.log[g][d][+i]=n;else{drop();(S.log[g][day]||=[]).push(n)}}else(S.log[g][day]||=[]).push(n);U.he='';save()}
+render()});
+const todayText=()=>{const out=outs(),c=cats();return `Assalamualaikum sir.\n\n*PARADE STATE*\nArmy Avn Maint Wksp\nDate: ${dmy(iso(0))}\nTime: ${new Date().toTimeString().slice(0,5).replace(':','')} Hrs\n\n*Total: ${S.P.length}*\n*On Parade: ${S.P.length-out.length}*\n*Out: ${out.length}*\n`+c.map(([x,a])=>`\n*${x} (${a.length})*\n${names(a)}\n`).join('')+`\nRegards.`};
+document.addEventListener('click',e=>{if(e.target.closest('[data-u="send|"]')){e.stopImmediatePropagation();send(todayText())}},true);
+const r0=render;render=function(){r0();
+if(tab=='All Person'||tab=='Available')$('nav').insertAdjacentHTML('beforeend',tab=='Available'?'<button data-x="clra">Clear</button>':'<button data-a="clear">Clear</button>');
+if(!tab){const g=$('top').querySelector('.g');if(g)g.outerHTML=stats()}
+if(tab=='Summary'){$('v').firstElementChild.remove();$('v').insertAdjacentHTML('afterbegin',stats())}
+if(tab=='Available')$('v').querySelectorAll('[data-u^="a|"]').forEach(x=>{const k=x.dataset.u.slice(2),n=k=='All'?free().length:on(k).length;x.innerHTML=`${esc(k)}<br><b>${n}</b>`});
+if(tab=='All Person'){const q=$('q');q.value=U.q;find()}};
+addEventListener('hashchange',()=>{U.q=U.st=U.he='';render()});
+
+S.key||={'L/F':'L/F','N/F':'N/F',Working:'Working'};
+snap=()=>{const r=[],k=S.key;S.P.forEach(p=>{p.cc.forEach(d=>r.push(['cc',dt(d),p.n+' ('+d+')']));p.d.forEach(d=>{if(d==k['L/F'])r.push(['lf',dt(d),p.n]);if(d==k['N/F'])r.push(['nf',dt(d),p.n])});if(!p.l&&(p.s=='Working'||p.d.includes(k.Working)))r.push(['wk',iso(0),p.n])});return r};
+const need=()=>{S.key||={'L/F':'L/F','N/F':'N/F',Working:'Working'};if(!S.log.lf||!S.log.nf){S.log.lf||={};S.log.nf||={};logIt([],snap().filter(r=>r[0]=='lf'||r[0]=='nf'))}};
+V['Late Flg']=()=>log('lf');V['Night Flg']=()=>log('nf');Object.assign(U,{lf:'',nf:'',ed:''});
+Object.assign(SUB,{'Late Flg':'Date wise team','Night Flg':'Date wise team'});
+ORDER.splice(ORDER.indexOf('Working'),1);ORDER.splice(ORDER.indexOf('Setting'),0,'Late Flg','Night Flg','Working');
+const dutyOpts=()=>box('<input id="nd" placeholder="New option">'+b('oadd','duty','Add'))+S.duty.map((k,i)=>card(k,'',`<button data-o="edit|${i}" aria-label="Edit">✎</button><button data-a="odel" data-v="duty|${esc(k)}">${arm=='duty'+k?'Confirm?':'✕'}</button>`,U.ed===i?box(`<input id="dn" value="${esc(k)}"><button class="on" data-o="save|${i}">Save</button>`):'')).join('');
+const set0=V['Setting'];V['Setting']=()=>set0().replace(/(<div class="card"><div class="t"><i><\/i><span>Duty options[\s\S]*?<\/div>)[\s\S]*?(?=<h2>Data)/,(m,head)=>head+(U.o=='d'?dutyOpts():'')+'</div>');
+document.addEventListener('click',e=>{const el=e.target.closest('[data-o]');if(!el)return;const [a,i]=el.dataset.o.split('|'),n=+i,old=S.duty[n];
+if(a=='edit')U.ed=U.ed===n?'':n;
+if(a=='save'){const v=$('dn').value.replace(/[|@]/g,'').trim();if(!v||(v!=old&&S.duty.includes(v)))return;S.duty[n]=v;const sw=y=>y==old?v:y;S.P.forEach(p=>{p.d=p.d.map(sw);p.cc=p.cc.map(sw)});for(const o of [S.tpl,S.off,S.date])if(v!=old&&old in o){o[v]=o[old];delete o[old]}for(const x in S.key)S.key[x]=sw(S.key[x]);if(U.k==old)U.k=v;if(U.a==old)U.a=v;U.ed='';save()}
+render()});
+const r1=render;render=function(){need();r1();if(tab=='All Person'){const q=$('q');const w=document.createElement('div');w.className='c';q.before(w);w.append(q);q.style.cssText='flex:1;width:auto;min-width:0';w.insertAdjacentHTML('beforeend','<button data-q="clear" style="flex:none">Clear</button>')}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-q]')){U.q='';$('q').value='';find()}});
+
+const l0=log,HEAD={lf:'Late Flg',nf:'Night Flg',wk:'Working'};U.day='';
+log=function(g){const full=l0(g);if(!HEAD[g])return full;const month=iso(0).slice(0,7),days=Object.keys(S.log[g]).sort().reverse().filter(d=>!U[g]||(U[g]=='m'?d.startsWith(month):d==U[g]));const part=full.split('<h2>');
+return part[0]+days.map((d,i)=>{const id=g+'|'+d,ed=U.day==id;return `<div class="card" style="border-left:7px solid #d4a62a"><div style="white-space:pre-wrap"><b>${HEAD[g]} on: ${dmy(d)}</b>\n\n${esc(S.log[g][d].map((n,j)=>`${j+1}. ${n}`).join('\n'))}\n\n<b>Total: ${S.log[g][d].length}</b></div>${box(`<button data-day="${ed?'':id}">${ed?'Close':'Edit'}</button>`)}${ed?'<h2>'+part[i+1]:''}</div>`}).join('')};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-day]');if(el){U.day=el.dataset.day;U.he='';render()}});
+if(!S.log){S.log={cc:{},wk:{}};logIt([],snap())}
+need();render();
 </script></body></html>
