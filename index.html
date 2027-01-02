@@ -202,6 +202,14 @@ const l0=log,HEAD={lf:'Late Flg',nf:'Night Flg',wk:'Working'};U.day='';
 log=function(g){const full=l0(g);if(!HEAD[g])return full;const month=iso(0).slice(0,7),days=Object.keys(S.log[g]).sort().reverse().filter(d=>!U[g]||(U[g]=='m'?d.startsWith(month):d==U[g]));const part=full.split('<h2>');
 return part[0]+days.map((d,i)=>{const id=g+'|'+d,ed=U.day==id;return `<div class="card" style="border-left:7px solid #d4a62a"><div style="white-space:pre-wrap"><b>${HEAD[g]} on: ${dmy(d)}</b>\n\n${esc(S.log[g][d].map((n,j)=>`${j+1}. ${n}`).join('\n'))}\n\n<b>Total: ${S.log[g][d].length}</b></div>${box(`<button data-day="${ed?'':id}">${ed?'Close':'Edit'}</button>`)}${ed?'<h2>'+part[i+1]:''}</div>`}).join('')};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-day]');if(el){U.day=el.dataset.day;U.he='';render()}});
+
+U.pe='';
+const permOpts=()=>box('<input id="nperm" placeholder="New status">'+b('oadd','perm','Add'))+S.perm.map((k,i)=>card(k,'',`<button data-m="edit|${i}" aria-label="Edit">✎</button><button data-a="odel" data-v="perm|${esc(k)}">${arm=='perm'+k?'Confirm?':'✕'}</button>`,U.pe===i?box(`<input id="pn" value="${esc(k)}"><button class="on" data-m="save|${i}">Save</button>`):'')).join('');
+const set1=V['Setting'];V['Setting']=()=>set1().replace('<h2>Data</h2>',()=>sec('p','Permanent status','Add, edit or remove',permOpts())+'<h2>Data</h2>');
+document.addEventListener('click',e=>{const el=e.target.closest('[data-m]');if(!el)return;const [a,i]=el.dataset.m.split('|'),n=+i,old=S.perm[n];
+if(a=='edit')U.pe=U.pe===n?'':n;
+if(a=='save'){const v=$('pn').value.replace(/[|@]/g,'').trim();if(!v||(v!=old&&(S.perm.includes(v)||S.stat.includes(v))))return;S.perm[n]=v;S.P.forEach(p=>{if(p.l==old)p.l=v});U.pe='';save()}
+render()});
 if(!S.log){S.log={cc:{},wk:{}};logIt([],snap())}
 need();render();
 </script></body></html>
