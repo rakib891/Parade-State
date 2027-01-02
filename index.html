@@ -31,7 +31,7 @@ let S=def,t0=0,doc=null;
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const load=(P,o,x)=>{Object.assign(S,x||{});if(o){S.perm=o.a;S.stat=o.b}S.P=P.map(p=>{let l=p.l===true||p.l=='Leave'?'P/L':p.l||'',s=p.s||'';if(S.perm.includes(s)){l=s;s=''}return {...p,l,s,d:p.d||[],cc:p.cc||[],j:p.j||''}})};
 load(ls('parade-v2')||[],ls('parade-v2o'),ls('parade-v3x'));t0=ls('parade-v2t')||0;
-const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log,bk:S.bk,key:S.key}});
+const data=()=>({j:JSON.stringify(S.P),o:{a:S.perm,b:S.stat},x:{duty:S.duty,tpl:S.tpl,off:S.off,date:S.date,log:S.log,bk:S.bk,key:S.key,pg:S.pg}});
 let tab='',open=0,edit=0,arm='';
 let warn='';
 let snap=()=>{const r=[];S.P.forEach(p=>{p.cc.forEach(k=>r.push(['cc',dt(k),p.n+' ('+k+')']));if(!p.l&&(p.s=='Working'||p.d.includes('Working')))r.push(['wk',iso(0),p.n])});return r};
@@ -210,6 +210,24 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-m]');if(!
 if(a=='edit')U.pe=U.pe===n?'':n;
 if(a=='save'){const v=$('pn').value.replace(/[|@]/g,'').trim();if(!v||(v!=old&&(S.perm.includes(v)||S.stat.includes(v))))return;S.perm[n]=v;S.P.forEach(p=>{if(p.l==old)p.l=v});U.pe='';save()}
 render()});
+
+U.ds=0;U.pg='';
+const pg=()=>{S.pg||={name:{},sub:{},hide:[],order:[]};const all=ORDER.filter(t=>t!='Setting');S.pg.order=[...S.pg.order.filter(t=>all.includes(t)),...all.filter(t=>!S.pg.order.includes(t))];return S.pg};
+const pname=t=>pg().name[t]||t,psub=t=>pg().sub[t]??SUB[t]??'';
+V['All Person']=()=>'<input id="q" placeholder="Search name" style="width:100%">'+S.P.map(p=>card(nm(p),p.l||p.s||'Present','',box(b('open',p.id,'Permanent status ▾',open==p.id))+(open==p.id?box(S.perm.map(x=>b('perm',p.id+'|'+x,x,p.l==x)).join('')):'')+(p.l?'':box(`<button data-y="${p.id}" class="${U.ds==p.id?'on':''}">Daily status ▾</button>`)+(U.ds==p.id?box(S.stat.map(x=>b('st',p.id+'|'+x,x,p.s==x)).join('')):'')))).join('');
+const pageOpts=()=>pg().order.map((t,i)=>{const off=S.pg.hide.includes(t);return card(`${i+1}. ${pname(t)}`,off?'Deleted (hidden)':psub(t),`<button data-g="up|${t}" aria-label="Move up">↑</button><button data-g="down|${t}" aria-label="Move down">↓</button>`,box(`<button data-g="edit|${t}">✎ Rename</button><button data-g="hide|${t}">${off?'Restore':'Delete'}</button>`)+(U.pg==t?box(`<input id="gn" value="${esc(pname(t))}" placeholder="Page name"><input id="gs" value="${esc(psub(t))}" placeholder="Small text"><button class="on" data-g="save|${t}">Save</button>`):''))}).join('');
+const set2=V['Setting'];V['Setting']=()=>set2().replace('<h2>Data</h2>',()=>sec('g','Pages','Rename, delete, reorder',pageOpts())+'<h2>Data</h2>');
+document.addEventListener('click',e=>{const y=e.target.closest('[data-y]');if(y){U.ds=U.ds==y.dataset.y?0:+y.dataset.y;render();return}
+if(e.target.closest('[data-a="st"]')){U.ds=0;render();return}
+const el=e.target.closest('[data-g]');if(!el)return;const [a,t]=el.dataset.g.split('|'),o=pg().order,i=o.indexOf(t),j=a=='up'?i-1:i+1;
+if((a=='up'||a=='down')&&o[j]){[o[i],o[j]]=[o[j],o[i]];save()}
+if(a=='edit')U.pg=U.pg==t?'':t;
+if(a=='hide'){S.pg.hide=S.pg.hide.includes(t)?S.pg.hide.filter(x=>x!=t):[...S.pg.hide,t];save()}
+if(a=='save'){const n=$('gn').value.trim();if(!n)return;S.pg.name[t]=n;S.pg.sub[t]=$('gs').value.trim();U.pg='';save()}
+render()});
+const r2=render;render=function(){r2();const nav=$('nav');
+if(!tab)nav.innerHTML=pg().order.filter(t=>!S.pg.hide.includes(t)).map(t=>`<button data-a="tab" data-v="${t}">${esc(pname(t))}<small>${esc(psub(t))}</small></button>`).join('');
+else{const t=nav.querySelector('h2');if(t)t.textContent=pname(tab)}};
 if(!S.log){S.log={cc:{},wk:{}};logIt([],snap())}
 need();render();
 </script></body></html>
